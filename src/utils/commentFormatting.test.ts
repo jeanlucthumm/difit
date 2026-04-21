@@ -87,6 +87,34 @@ const newCode = 42;
       expect(result).toContain('SUGGESTED:');
       expect(result).toContain('const newCode = 42;');
     });
+
+    it('appends a fenced block with the selected line verbatim when codeContent is present', () => {
+      const result = formatCommentPrompt(
+        'src/foo.ts',
+        42,
+        'Rename this variable.',
+        '  const result = doTheThing(raw);',
+      );
+      expect(result).toBe(
+        'src/foo.ts:L42\nRename this variable.\n```\n  const result = doTheThing(raw);\n```',
+      );
+    });
+
+    it('preserves multi-line selections verbatim inside the fenced block', () => {
+      const result = formatCommentPrompt(
+        'src/foo.ts',
+        [2, 3],
+        'Block comment',
+        'const a = 1;\nconst b = 2;',
+      );
+      expect(result).toBe('src/foo.ts:L2-L3\nBlock comment\n```\nconst a = 1;\nconst b = 2;\n```');
+    });
+
+    it('emits only the body when no codeContent is provided', () => {
+      const result = formatCommentPrompt('src/foo.ts', 10, 'Just a note.');
+      expect(result).toBe('src/foo.ts:L10\nJust a note.');
+      expect(result).not.toContain('```');
+    });
   });
 
   describe('formatAllCommentsPrompt', () => {

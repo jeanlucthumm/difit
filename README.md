@@ -165,17 +165,31 @@ difit includes a review comment system that makes it easy to provide feedback to
 
 ### Comment Prompt Format
 
-```sh
-src/components/Button.tsx:L42   # This line is automatically added
+The Copy Prompt output includes the file path, line reference, the
+comment body, and the selected line(s) verbatim in a fenced code block
+so the target LLM can ground the comment at a glance before reading
+the file for itself.
+
+````
+src/components/Button.tsx:L42
 Make this variable name more descriptive
 ```
+const z = props.variant ?? 'primary';
+```
+````
 
-For range selections:
+For range selections the fenced block contains every selected line
+verbatim:
 
-```sh
-src/components/Button.tsx:L42-L48   # This line is automatically added
+````
+src/components/Button.tsx:L42-L44
 This section is unnecessary
 ```
+const x = props.label;
+const y = props.onClick;
+const z = props.variant ?? 'primary';
+```
+````
 
 ## 🤖 Calling from Agents
 

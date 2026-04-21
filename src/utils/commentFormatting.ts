@@ -35,6 +35,10 @@ function formatCommentContent(body: string, codeContent?: string): string {
     }
   }
 
+  if (codeContent) {
+    return `${body}\n\`\`\`\n${codeContent}\n\`\`\``;
+  }
+
   return body;
 }
 
