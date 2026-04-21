@@ -59,3 +59,6 @@ packages/vscode/*.vsix
 result
 result-*
 .direnv/
+
+# Claude Code local overrides
+.claude/settings.local.json
