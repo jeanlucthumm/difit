@@ -54,3 +54,8 @@ openspec/
 
 # VS Code extension artifacts
 packages/vscode/*.vsix
+
+# Nix
+result
+result-*
+.direnv/
