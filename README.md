@@ -165,10 +165,7 @@ difit includes a review comment system that makes it easy to provide feedback to
 
 ### Comment Prompt Format
 
-The Copy Prompt output includes the file path, line reference, the
-comment body, and the selected line(s) verbatim in a fenced code block
-so the target LLM can ground the comment at a glance before reading
-the file for itself.
+`file:line` header, comment body, then the selected line(s) in a fenced block:
 
 ````
 src/components/Button.tsx:L42
@@ -178,8 +175,7 @@ const z = props.variant ?? 'primary';
 ```
 ````
 
-For range selections the fenced block contains every selected line
-verbatim:
+For range selections:
 
 ````
 src/components/Button.tsx:L42-L44
