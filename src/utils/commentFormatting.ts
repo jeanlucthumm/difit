@@ -6,7 +6,13 @@ function getLineInfo(line: number | number[]): string {
   return typeof line === 'number' ? `L${line}` : `L${line[0]}-L${line[1]}`;
 }
 
-function formatCommentContent(body: string, codeContent?: string): string {
+interface FormatOptions {
+  includeSourceCode?: boolean;
+}
+
+function formatCommentContent(body: string, codeContent?: string, options?: FormatOptions): string {
+  const effectiveCodeContent = options?.includeSourceCode === false ? undefined : codeContent;
+
   if (hasSuggestionBlock(body)) {
     const suggestions = parseSuggestionBlocks(body);
     if (suggestions.length > 0) {
@@ -19,8 +25,8 @@ function formatCommentContent(body: string, codeContent?: string): string {
           result += `${result ? '\n' : ''}${textBefore}`;
         }
 
-        if (codeContent) {
-          result += `${result ? '\n' : ''}ORIGINAL:\n\`\`\`\n${codeContent}\n\`\`\``;
+        if (effectiveCodeContent) {
+          result += `${result ? '\n' : ''}ORIGINAL:\n\`\`\`\n${effectiveCodeContent}\n\`\`\``;
         }
         result += `${result ? '\n' : ''}SUGGESTED:\n\`\`\`\n${suggestion.suggestedCode}\n\`\`\``;
         lastIndex = suggestion.endIndex;
@@ -35,8 +41,8 @@ function formatCommentContent(body: string, codeContent?: string): string {
     }
   }
 
-  if (codeContent) {
-    return `${body}\n\`\`\`\n${codeContent}\n\`\`\``;
+  if (effectiveCodeContent) {
+    return `${body}\n\`\`\`\n${effectiveCodeContent}\n\`\`\``;
   }
 
   return body;
@@ -83,28 +89,31 @@ export function formatAllCommentsPrompt(comments: Comment[]): string {
   return prompts.join('\n=====\n');
 }
 
-export function formatCommentThreadPrompt(thread: CommentThread): string {
+export function formatCommentThreadPrompt(thread: CommentThread, options?: FormatOptions): string {
   const sections: string[] = [`${thread.file || '<unknown file>'}:${getLineInfo(thread.line)}`];
 
   thread.messages.forEach((message, index) => {
     if (index === 0) {
-      sections.push(formatCommentContent(message.body, thread.codeContent));
+      sections.push(formatCommentContent(message.body, thread.codeContent, options));
       return;
     }
 
     const replyIndex = index;
     const authorLabel = message.author?.trim() || 'Unknown';
     sections.push(`Reply ${replyIndex} (${authorLabel})`);
-    sections.push(formatCommentContent(message.body, thread.codeContent));
+    sections.push(formatCommentContent(message.body, thread.codeContent, options));
   });
 
   return sections.filter(Boolean).join('\n');
 }
 
-export function formatAllCommentThreadsPrompt(threads: CommentThread[]): string {
+export function formatAllCommentThreadsPrompt(
+  threads: CommentThread[],
+  options?: FormatOptions,
+): string {
   if (threads.length === 0) return '';
 
-  return threads.map((thread) => formatCommentThreadPrompt(thread)).join('\n=====\n');
+  return threads.map((thread) => formatCommentThreadPrompt(thread, options)).join('\n=====\n');
 }
 
 export function formatCommentsOutput(input: Comment[] | CommentThread[]): string {

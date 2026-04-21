@@ -426,12 +426,7 @@ export function useDiffComments(
       const thread = threads.find((item) => item.id === threadId);
       if (!thread) return '';
 
-      const normalized = normalizeThread(thread);
-      const prepared =
-        options?.includeSourceCode === false
-          ? { ...normalized, codeContent: undefined }
-          : normalized;
-      return formatCommentThreadPrompt(prepared);
+      return formatCommentThreadPrompt(normalizeThread(thread), options);
     },
     [threads],
   );
@@ -445,12 +440,7 @@ export function useDiffComments(
 
   const generateAllCommentsPrompt = useCallback(
     (options?: { includeSourceCode?: boolean }): string => {
-      const normalized = threads.map(normalizeThread);
-      const prepared =
-        options?.includeSourceCode === false
-          ? normalized.map((t) => ({ ...t, codeContent: undefined }))
-          : normalized;
-      return formatAllCommentThreadsPrompt(prepared);
+      return formatAllCommentThreadsPrompt(threads.map(normalizeThread), options);
     },
     [threads],
   );
