@@ -47,8 +47,8 @@ interface UseDiffCommentsReturn {
   clearAllComments: (options?: { resetAppliedCommentImportIds?: boolean }) => void;
   applyCommentImports: (imports: CommentImport[], importId: string) => string[];
   generatePrompt: (commentId: string) => string;
-  generateThreadPrompt: (threadId: string) => string;
-  generateAllCommentsPrompt: () => string;
+  generateThreadPrompt: (threadId: string, options?: { includeSourceCode?: boolean }) => string;
+  generateAllCommentsPrompt: (options?: { includeSourceCode?: boolean }) => string;
 }
 
 function normalizeThread(thread: DiffCommentThread): CommentThread {
@@ -422,11 +422,16 @@ export function useDiffComments(
   );
 
   const generateThreadPrompt = useCallback(
-    (threadId: string): string => {
+    (threadId: string, options?: { includeSourceCode?: boolean }): string => {
       const thread = threads.find((item) => item.id === threadId);
       if (!thread) return '';
 
-      return formatCommentThreadPrompt(normalizeThread(thread));
+      const normalized = normalizeThread(thread);
+      const prepared =
+        options?.includeSourceCode === false
+          ? { ...normalized, codeContent: undefined }
+          : normalized;
+      return formatCommentThreadPrompt(prepared);
     },
     [threads],
   );
@@ -438,9 +443,17 @@ export function useDiffComments(
     [generateThreadPrompt],
   );
 
-  const generateAllCommentsPrompt = useCallback((): string => {
-    return formatAllCommentThreadsPrompt(threads.map(normalizeThread));
-  }, [threads]);
+  const generateAllCommentsPrompt = useCallback(
+    (options?: { includeSourceCode?: boolean }): string => {
+      const normalized = threads.map(normalizeThread);
+      const prepared =
+        options?.includeSourceCode === false
+          ? normalized.map((t) => ({ ...t, codeContent: undefined }))
+          : normalized;
+      return formatAllCommentThreadsPrompt(prepared);
+    },
+    [threads],
+  );
 
   const comments = threads
     .map((thread) => normalizeRootComment(thread))

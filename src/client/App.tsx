@@ -57,6 +57,7 @@ const EMPTY_COMMENT_THREADS: CommentThread[] = [];
 const EMPTY_MERGED_CHUNKS: MergedChunk[] = [];
 const SIDEBAR_WIDTH_STORAGE_KEY = 'difit.sidebarWidth';
 const SIDEBAR_OPEN_STORAGE_KEY = 'difit.sidebarOpen';
+const INCLUDE_SOURCE_CODE_STORAGE_KEY = 'difit.includeSourceCode';
 const SIDEBAR_MIN_WIDTH = 200;
 const SIDEBAR_MAX_WIDTH = 600;
 const SIDEBAR_DEFAULT_WIDTH = 280;
@@ -93,12 +94,22 @@ const getInitialFileTreeOpen = () => {
   return true;
 };
 
+const getInitialIncludeSourceCode = () => {
+  if (typeof window === 'undefined') {
+    return true;
+  }
+  const stored = window.localStorage.getItem(INCLUDE_SOURCE_CODE_STORAGE_KEY);
+  if (stored === 'false') return false;
+  return true;
+};
+
 function App() {
   const [diffData, setDiffData] = useState<DiffResponse | null>(null);
   const [diffDataVersion, setDiffDataVersion] = useState(0);
   const [diffMode, setDiffMode] = useState<DiffViewMode>(DEFAULT_DIFF_VIEW_MODE);
   const hasUserSetDiffModeRef = useRef(false);
   const [ignoreWhitespace, setIgnoreWhitespace] = useState(true);
+  const [includeSourceCode, setIncludeSourceCode] = useState(getInitialIncludeSourceCode);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isCopiedAll, setIsCopiedAll] = useState(false);
@@ -521,8 +532,8 @@ function App() {
   }, [setCommentTrigger]);
 
   const handleGenerateThreadPrompt = useCallback(
-    (thread: CommentThread) => generateThreadPrompt(thread.id),
-    [generateThreadPrompt],
+    (thread: CommentThread) => generateThreadPrompt(thread.id, { includeSourceCode }),
+    [generateThreadPrompt, includeSourceCode],
   );
 
   const handleMouseDown = (e: React.MouseEvent) => {
@@ -654,6 +665,14 @@ function App() {
       // Ignore localStorage errors (e.g. disabled storage).
     }
   }, [isFileTreeOpen]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(INCLUDE_SOURCE_CODE_STORAGE_KEY, String(includeSourceCode));
+    } catch {
+      // Ignore localStorage errors (e.g. disabled storage).
+    }
+  }, [includeSourceCode]);
 
   // Fetch revision options on mount
   useEffect(() => {
@@ -869,7 +888,7 @@ function App() {
 
   const handleCopyAllComments = async () => {
     try {
-      const prompt = generateAllCommentsPrompt();
+      const prompt = generateAllCommentsPrompt({ includeSourceCode });
       await copyTextToClipboard(prompt);
       setIsCopiedAll(true);
       setTimeout(() => setIsCopiedAll(false), 2000);
@@ -1067,6 +1086,12 @@ function App() {
                 onChange={setIgnoreWhitespace}
                 label="Ignore Whitespace"
                 title={ignoreWhitespace ? 'Show whitespace changes' : 'Ignore whitespace changes'}
+              />
+              <Checkbox
+                checked={includeSourceCode}
+                onChange={setIncludeSourceCode}
+                label="Include source code"
+                title="Include the selected line(s) verbatim in Copy Prompt output"
               />
               {/* File Watch Reload Button */}
               <ReloadButton
