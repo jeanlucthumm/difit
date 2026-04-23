@@ -901,7 +901,17 @@ export async function startServer(
   if (isProduction) {
     // Find client files relative to the CLI executable location
     const distPath = join(__dirname, '..', 'client');
-    app.use(express.static(distPath));
+    app.use(
+      express.static(distPath, {
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith('/index.html')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          } else if (filePath.includes('/assets/')) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          }
+        },
+      }),
+    );
   } else {
     app.get('/', (_req, res) => {
       res.send(`
